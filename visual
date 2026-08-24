@@ -1,0 +1,640 @@
+--========================================================--
+--                    SOFIYA HUB
+--              PREMIUM LUCK EDITION
+--========================================================--
+
+local Players = game:GetService("Players")
+local TweenService = game:GetService("TweenService")
+local UserInputService = game:GetService("UserInputService")
+
+local Player = Players.LocalPlayer
+local PlayerGui = Player:WaitForChild("PlayerGui")
+
+-- Remove old version
+local Existing = PlayerGui:FindFirstChild("SofiyaHub")
+if Existing then
+	Existing:Destroy()
+end
+
+--========================================================--
+-- COLORS
+--========================================================--
+
+local C = {
+	BG = Color3.fromRGB(6, 9, 16),
+	CARD = Color3.fromRGB(12, 17, 28),
+	CARD2 = Color3.fromRGB(17, 23, 37),
+
+	BLUE = Color3.fromRGB(45, 135, 255),
+	BLUE2 = Color3.fromRGB(85, 75, 255),
+
+	GREEN = Color3.fromRGB(35, 220, 135),
+
+	GOLD = Color3.fromRGB(255, 190, 55),
+	ORANGE = Color3.fromRGB(255, 105, 45),
+
+	WHITE = Color3.fromRGB(245, 248, 255),
+	TEXT = Color3.fromRGB(185, 197, 218),
+	MUTED = Color3.fromRGB(100, 116, 143),
+
+	BORDER = Color3.fromRGB(45, 65, 95),
+	RED = Color3.fromRGB(235, 65, 75)
+}
+
+--========================================================--
+-- HELPERS
+--========================================================--
+
+local function Tween(obj, time, props, style, direction)
+	local info = TweenInfo.new(
+		time,
+		style or Enum.EasingStyle.Quint,
+		direction or Enum.EasingDirection.Out
+	)
+
+	local t = TweenService:Create(obj, info, props)
+	t:Play()
+	return t
+end
+
+local function Corner(obj, radius)
+	local c = Instance.new("UICorner")
+	c.CornerRadius = UDim.new(0, radius)
+	c.Parent = obj
+	return c
+end
+
+local function Stroke(obj, color, transparency, thickness)
+	local s = Instance.new("UIStroke")
+	s.Color = color
+	s.Transparency = transparency or 0
+	s.Thickness = thickness or 1
+	s.Parent = obj
+	return s
+end
+
+local function Gradient(obj, colors, rotation)
+	local g = Instance.new("UIGradient")
+	g.Color = ColorSequence.new(colors)
+	g.Rotation = rotation or 0
+	g.Parent = obj
+	return g
+end
+
+--========================================================--
+-- SCREEN GUI
+--========================================================--
+
+local Gui = Instance.new("ScreenGui")
+Gui.Name = "SofiyaHub"
+Gui.ResetOnSpawn = false
+Gui.IgnoreGuiInset = true
+Gui.ZIndexBehavior = Enum.ZIndexBehavior.Sibling
+Gui.Parent = PlayerGui
+
+--========================================================--
+-- DRAG SYSTEM
+--========================================================--
+
+local function MakeDraggable(handle, frame)
+
+	local dragging = false
+	local dragStart
+	local startPos
+
+	handle.InputBegan:Connect(function(input)
+
+		if input.UserInputType == Enum.UserInputType.MouseButton1
+			or input.UserInputType == Enum.UserInputType.Touch then
+
+			dragging = true
+			dragStart = input.Position
+			startPos = frame.Position
+
+			input.Changed:Connect(function()
+
+				if input.UserInputState == Enum.UserInputState.End then
+					dragging = false
+				end
+
+			end)
+		end
+	end)
+
+	UserInputService.InputChanged:Connect(function(input)
+
+		if not dragging then
+			return
+		end
+
+		if input.UserInputType == Enum.UserInputType.MouseMovement
+			or input.UserInputType == Enum.UserInputType.Touch then
+
+			local delta = input.Position - dragStart
+
+			frame.Position = UDim2.new(
+				startPos.X.Scale,
+				startPos.X.Offset + delta.X,
+				startPos.Y.Scale,
+				startPos.Y.Offset + delta.Y
+			)
+		end
+	end)
+end
+
+--========================================================--
+-- LOADING FUNCTION
+--========================================================--
+
+local function CreateLoading(parent, accent)
+
+	local overlay = Instance.new("Frame")
+	overlay.Size = UDim2.fromScale(1, 1)
+	overlay.BackgroundColor3 = C.BG
+	overlay.BackgroundTransparency = .08
+	overlay.BorderSizePixel = 0
+	overlay.Visible = false
+	overlay.ZIndex = 100
+	overlay.Parent = parent
+
+	Corner(overlay, 18)
+
+	local spinner = Instance.new("TextLabel")
+	spinner.AnchorPoint = Vector2.new(.5, .5)
+	spinner.Position = UDim2.new(.5, 0, .36, 0)
+	spinner.Size = UDim2.new(0, 45, 0, 45)
+	spinner.BackgroundTransparency = 1
+	spinner.Text = "◌"
+	spinner.TextColor3 = accent
+	spinner.TextSize = 38
+	spinner.Font = Enum.Font.GothamBold
+	spinner.ZIndex = 101
+	spinner.Parent = overlay
+
+	local title = Instance.new("TextLabel")
+	title.AnchorPoint = Vector2.new(.5, .5)
+	title.Position = UDim2.new(.5, 0, .56, 0)
+	title.Size = UDim2.new(.9, 0, 0, 22)
+	title.BackgroundTransparency = 1
+	title.Text = "ACTIVATING"
+	title.TextColor3 = C.WHITE
+	title.TextSize = 13
+	title.Font = Enum.Font.GothamBold
+	title.ZIndex = 101
+	title.Parent = overlay
+
+	local sub = Instance.new("TextLabel")
+	sub.AnchorPoint = Vector2.new(.5, .5)
+	sub.Position = UDim2.new(.5, 0, .67, 0)
+	sub.Size = UDim2.new(.9, 0, 0, 18)
+	sub.BackgroundTransparency = 1
+	sub.Text = "Preparing boost..."
+	sub.TextColor3 = C.MUTED
+	sub.TextSize = 9
+	sub.Font = Enum.Font.Gotham
+	sub.ZIndex = 101
+	sub.Parent = overlay
+
+	local barBack = Instance.new("Frame")
+	barBack.AnchorPoint = Vector2.new(.5, .5)
+	barBack.Position = UDim2.new(.5, 0, .81, 0)
+	barBack.Size = UDim2.new(.62, 0, 0, 4)
+	barBack.BackgroundColor3 = Color3.fromRGB(30, 38, 54)
+	barBack.BorderSizePixel = 0
+	barBack.ZIndex = 101
+	barBack.Parent = overlay
+
+	Corner(barBack, 5)
+
+	local bar = Instance.new("Frame")
+	bar.Size = UDim2.new(0, 0, 1, 0)
+	bar.BackgroundColor3 = accent
+	bar.BorderSizePixel = 0
+	bar.ZIndex = 102
+	bar.Parent = barBack
+
+	Corner(bar, 5)
+
+	return overlay, spinner, title, sub, bar
+end
+
+--========================================================--
+-- CARD CREATOR
+--========================================================--
+
+local function CreateCard(config)
+
+	local card = Instance.new("Frame")
+	card.Size = config.Size
+	card.Position = config.Position
+	card.BackgroundColor3 = C.CARD
+	card.BorderSizePixel = 0
+	card.Parent = Gui
+
+	Corner(card, 18)
+	Stroke(card, config.Accent, .72, 1)
+
+	-- glow
+	local glow = Instance.new("ImageLabel")
+	glow.AnchorPoint = Vector2.new(.5, .5)
+	glow.Position = UDim2.new(.5, 0, .5, 0)
+	glow.Size = UDim2.new(1, 28, 1, 28)
+	glow.BackgroundTransparency = 1
+	glow.Image = "rbxassetid://5028857084"
+	glow.ImageColor3 = config.Accent
+	glow.ImageTransparency = .88
+	glow.ScaleType = Enum.ScaleType.Slice
+	glow.SliceCenter = Rect.new(24, 24, 276, 276)
+	glow.ZIndex = 0
+	glow.Parent = card
+
+	--==================================================--
+	-- TOP BAR
+	--==================================================--
+
+	local top = Instance.new("Frame")
+	top.Size = UDim2.new(1, 0, 0, 54)
+	top.BackgroundColor3 = C.CARD2
+	top.BorderSizePixel = 0
+	top.Parent = card
+
+	Corner(top, 18)
+
+	local line = Instance.new("Frame")
+	line.Position = UDim2.new(0, 14, 1, -2)
+	line.Size = UDim2.new(1, -28, 0, 1)
+	line.BackgroundColor3 = config.Accent
+	line.BackgroundTransparency = .65
+	line.BorderSizePixel = 0
+	line.Parent = top
+
+	-- icon
+	local icon = Instance.new("Frame")
+	icon.Position = UDim2.new(0, 13, 0, 11)
+	icon.Size = UDim2.new(0, 32, 0, 32)
+	icon.BackgroundColor3 = config.Accent
+	icon.BackgroundTransparency = .82
+	icon.BorderSizePixel = 0
+	icon.Parent = top
+
+	Corner(icon, 10)
+
+	local iconText = Instance.new("TextLabel")
+	iconText.Size = UDim2.fromScale(1, 1)
+	iconText.BackgroundTransparency = 1
+	iconText.Text = config.Icon
+	iconText.TextColor3 = config.Accent
+	iconText.TextSize = 16
+	iconText.Font = Enum.Font.GothamBold
+	iconText.Parent = icon
+
+	-- title
+	local title = Instance.new("TextLabel")
+	title.Position = UDim2.new(0, 55, 0, 9)
+	title.Size = UDim2.new(1, -100, 0, 19)
+	title.BackgroundTransparency = 1
+	title.Text = config.Title
+	title.TextColor3 = C.WHITE
+	title.TextSize = 14
+	title.Font = Enum.Font.GothamBold
+	title.TextXAlignment = Enum.TextXAlignment.Left
+	title.Parent = top
+
+	local subtitle = Instance.new("TextLabel")
+	subtitle.Position = UDim2.new(0, 55, 0, 28)
+	subtitle.Size = UDim2.new(1, -65, 0, 14)
+	subtitle.BackgroundTransparency = 1
+	subtitle.Text = config.Subtitle
+	subtitle.TextColor3 = config.Accent
+	subtitle.TextSize = 8
+	subtitle.Font = Enum.Font.GothamBold
+	subtitle.TextXAlignment = Enum.TextXAlignment.Left
+	subtitle.Parent = top
+
+	-- close
+	local close = Instance.new("TextButton")
+	close.Position = UDim2.new(1, -39, 0, 13)
+	close.Size = UDim2.new(0, 27, 0, 27)
+	close.BackgroundColor3 = Color3.fromRGB(26, 33, 47)
+	close.Text = "×"
+	close.TextColor3 = C.MUTED
+	close.TextSize = 17
+	close.Font = Enum.Font.GothamBold
+	close.AutoButtonColor = false
+	close.Parent = top
+
+	Corner(close, 8)
+
+	close.MouseEnter:Connect(function()
+		Tween(close, .15, {
+			BackgroundColor3 = C.RED,
+			TextColor3 = C.WHITE
+		})
+	end)
+
+	close.MouseLeave:Connect(function()
+		Tween(close, .15, {
+			BackgroundColor3 = Color3.fromRGB(26, 33, 47),
+			TextColor3 = C.MUTED
+		})
+	end)
+
+	close.MouseButton1Click:Connect(function()
+
+		Tween(card, .28, {
+			Size = UDim2.new(0, 0, 0, 0)
+		}, Enum.EasingStyle.Back, Enum.EasingDirection.In)
+
+		task.wait(.3)
+		card.Visible = false
+	end)
+
+	--==================================================--
+	-- STATUS
+	--==================================================--
+
+	local statusDot = Instance.new("Frame")
+	statusDot.Position = UDim2.new(0, 16, 0, 69)
+	statusDot.Size = UDim2.new(0, 7, 0, 7)
+	statusDot.BackgroundColor3 = C.MUTED
+	statusDot.BorderSizePixel = 0
+	statusDot.Parent = card
+
+	Corner(statusDot, 10)
+
+	local status = Instance.new("TextLabel")
+	status.Position = UDim2.new(0, 29, 0, 64)
+	status.Size = UDim2.new(1, -45, 0, 17)
+	status.BackgroundTransparency = 1
+	status.Text = config.OffText
+	status.TextColor3 = C.MUTED
+	status.TextSize = 9
+	status.Font = Enum.Font.GothamSemibold
+	status.TextXAlignment = Enum.TextXAlignment.Left
+	status.Parent = card
+
+	--==================================================--
+	-- BUTTON
+	--==================================================--
+
+	local button = Instance.new("TextButton")
+	button.Position = UDim2.new(0, 14, 1, -53)
+	button.Size = UDim2.new(1, -28, 0, 39)
+	button.BackgroundColor3 = config.Accent
+	button.BorderSizePixel = 0
+	button.Text = config.OffButton
+	button.TextColor3 = C.WHITE
+	button.TextSize = 11
+	button.Font = Enum.Font.GothamBold
+	button.AutoButtonColor = false
+	button.Parent = card
+
+	Corner(button, 11)
+
+	local buttonGradient = Gradient(button, {
+		ColorSequenceKeypoint.new(0, config.Accent),
+		ColorSequenceKeypoint.new(1, config.Accent2)
+	}, 0)
+
+	--==================================================--
+	-- LOADING
+	--==================================================--
+
+	local loading, spinner, loadingTitle, loadingSub, bar =
+		CreateLoading(card, config.Accent)
+
+	--==================================================--
+	-- STATE
+	--==================================================--
+
+	local enabled = false
+	local busy = false
+
+	button.MouseEnter:Connect(function()
+
+		if busy then
+			return
+		end
+
+		Tween(button, .16, {
+			Position = UDim2.new(0, 11, 1, -55),
+			Size = UDim2.new(1, -22, 0, 42)
+		})
+
+	end)
+
+	button.MouseLeave:Connect(function()
+
+		Tween(button, .16, {
+			Position = UDim2.new(0, 14, 1, -53),
+			Size = UDim2.new(1, -28, 0, 39)
+		})
+
+	end)
+
+	button.MouseButton1Click:Connect(function()
+
+		if busy then
+			return
+		end
+
+		busy = true
+		loading.Visible = true
+		bar.Size = UDim2.new(0, 0, 1, 0)
+
+		if enabled then
+			loadingTitle.Text = "DEACTIVATING"
+			loadingSub.Text = config.LoadOff
+		else
+			loadingTitle.Text = "ACTIVATING"
+			loadingSub.Text = config.LoadOn
+		end
+
+		-- progress animation
+		Tween(
+			bar,
+			.75,
+			{Size = UDim2.new(1, 0, 1, 0)},
+			Enum.EasingStyle.Quint
+		)
+
+		-- spinner animation
+		task.spawn(function()
+
+			local start = tick()
+
+			while loading.Visible and tick() - start < .85 do
+				spinner.Rotation += 25
+				task.wait(.035)
+			end
+
+			spinner.Rotation = 0
+		end)
+
+		task.wait(.82)
+
+		enabled = not enabled
+
+		if enabled then
+
+			status.Text = config.OnText
+			status.TextColor3 = config.Accent
+			statusDot.BackgroundColor3 = config.Accent
+
+			button.Text = config.OnButton
+
+			Tween(button, .2, {
+				BackgroundColor3 = C.GREEN
+			})
+
+			-- little status pulse
+			Tween(statusDot, .18, {
+				Size = UDim2.new(0, 10, 0, 10)
+			})
+
+			task.wait(.1)
+
+			Tween(statusDot, .18, {
+				Size = UDim2.new(0, 7, 0, 7)
+			})
+
+		else
+
+			status.Text = config.OffText
+			status.TextColor3 = C.MUTED
+			statusDot.BackgroundColor3 = C.MUTED
+
+			button.Text = config.OffButton
+
+			Tween(button, .2, {
+				BackgroundColor3 = config.Accent
+			})
+
+		end
+
+		loading.Visible = false
+		busy = false
+
+	end)
+
+	MakeDraggable(top, card)
+
+	return card
+end
+
+--========================================================--
+-- SOFIYA HUB CARD
+--========================================================--
+
+local Sofiya = CreateCard({
+	Title = "SOFIYA HUB",
+	Subtitle = "RNG LUCK BOOST",
+
+	Icon = "✦",
+
+	Accent = C.BLUE,
+	Accent2 = C.BLUE2,
+
+	Size = UDim2.new(0, 300, 0, 157),
+
+	Position = UDim2.new(
+		.5, -150,
+		.5, -115
+	),
+
+	OffText = "RNG LUCK BOOST   •   DEACTIVATED",
+	OnText = "RNG LUCK BOOST   •   ACTIVATED",
+
+	OffButton = "ACTIVATE RNG BOOST",
+	OnButton = "DEACTIVATE RNG BOOST",
+
+	LoadOn = "Initializing luck system...",
+	LoadOff = "Disabling luck system..."
+})
+
+--========================================================--
+-- 99X LUCK CARD
+--========================================================--
+
+local Lucky = CreateCard({
+	Title = "99X LUCK",
+	Subtitle = "LUCKY BLOCK  •  LUCKY BOOST",
+
+	Icon = "★",
+
+	Accent = C.GOLD,
+	Accent2 = C.ORANGE,
+
+	Size = UDim2.new(0, 300, 0, 157),
+
+	Position = UDim2.new(
+		.5, -150,
+		.5, 72
+	),
+
+	OffText = "LUCKY BLOCK BOOST   •   OFF",
+	OnText = "LUCKY BLOCK BOOST   •   ACTIVE",
+
+	OffButton = "START LUCKY BOOST",
+	OnButton = "STOP LUCKY BOOST",
+
+	LoadOn = "Preparing lucky block boost...",
+	LoadOff = "Stopping lucky block boost..."
+})
+
+--========================================================--
+-- OPEN ANIMATIONS
+--========================================================--
+
+local SofiyaSize = Sofiya.Size
+local LuckySize = Lucky.Size
+
+Sofiya.Size = UDim2.new(0, 0, 0, 0)
+Lucky.Size = UDim2.new(0, 0, 0, 0)
+
+Tween(
+	Sofiya,
+	.48,
+	{Size = SofiyaSize},
+	Enum.EasingStyle.Back
+)
+
+task.wait(.1)
+
+Tween(
+	Lucky,
+	.48,
+	{Size = LuckySize},
+	Enum.EasingStyle.Back
+)
+
+--========================================================--
+-- SUBTLE FLOATING GLOW
+--========================================================--
+
+task.spawn(function()
+
+	local t = 0
+
+	while Gui.Parent do
+
+		t += .035
+
+		local alpha = (math.sin(t) + 1) / 2
+
+		-- Find strokes and subtly animate them
+		for _, obj in ipairs(Gui:GetChildren()) do
+
+			local stroke = obj:FindFirstChildOfClass("UIStroke")
+
+			if stroke then
+				stroke.Transparency = .68 + (alpha * .16)
+			end
+
+		end
+
+		task.wait(.035)
+	end
+end)
+
+print("SOFIYA HUB | Premium UI Loaded")
